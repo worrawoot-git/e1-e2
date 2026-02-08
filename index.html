@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบวิเคราะห์ประสิทธิภาพการเรียนรู้ E1/E2 และ T-test</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        .info-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #555;
+        }
+
+        .form-group input {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 8px;
+            text-align: center;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        td {
+            padding: 10px;
+            text-align: center;
+            border: 1px solid #ddd;
+            font-size: 15px;
+        }
+
+        td input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        td input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .chapter-header {
+            background: #e3e8ff !important;
+            color: #333 !important;
+            font-size: 13px;
+        }
+
+        .add-chapter-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 5px;
+        }
+
+        .add-chapter-btn:hover {
+            background: #218838;
+        }
+
+        .summary-row {
+            background: #fff3cd;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .btn-analyze {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-analyze:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+
+        .btn-export {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-export:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+
+        .btn-reset {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-reset:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+
+        .btn-add-row {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .btn-add-row:hover {
+            background: #138496;
+        }
+
+        .results {
+            margin-top: 30px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-section h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .result-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #333;
+            margin: 10px 0;
+        }
+
+        .pass {
+            color: #28a745;
+        }
+
+        .fail {
+            color: #dc3545;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .stat-item {
+            padding: 10px;
+            background: #e3e8ff;
+            border-radius: 6px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 ระบบวิเคราะห์ประสิทธิภาพการเรียนรู้ E1/E2 และ T-test</h1>
+
+        <!-- ข้อมูลพื้นฐาน -->
+        <div class="info-section">
+            <div class="form-group">
+                <label>ชื่อรายวิชา:</label>
+                <input type="text" id="courseName" placeholder="กรอกชื่อรายวิชา">
+            </div>
+            <div class="form-group">
+                <label>ปีการศึกษา:</label>
+                <input type="text" id="academicYear" placeholder="เช่น 2567">
+            </div>
+            <div class="form-group">
+                <label>ภาคการศึกษา:</label>
+                <input type="text" id="semester" placeholder="เช่น 1/2567">
+            </div>
+            <div class="form-group">
+                <label>อาจารย์ผู้สอน:</label>
+                <input type="text" id="instructor" placeholder="กรอกชื่ออาจารย์">
+            </div>
+        </div>
+
+        <!-- ตาราง -->
+        <div class="table-container">
+            <table id="dataTable">
+                <thead id="tableHead">
+                    <tr>
+                        <th rowspan="2">ลำดับที่</th>
+                        <th rowspan="2">คะแนนสอบก่อนเรียน</th>
+                        <th colspan="5" id="chapterHeaderGroup">
+                            คะแนนแบบทดสอบระหว่างเรียน
+                            <button class="add-chapter-btn" onclick="addChapter()">+ เพิ่มบท</button>
+                        </th>
+                        <th rowspan="2">รวมคะแนน<br>ระหว่างเรียน</th>
+                        <th rowspan="2">คะแนนสอบหลังเรียน</th>
+                    </tr>
+                    <tr id="chapterRow">
+                        <th class="chapter-header">บทที่ 1</th>
+                        <th class="chapter-header">บทที่ 2</th>
+                        <th class="chapter-header">บทที่ 3</th>
+                        <th class="chapter-header">บทที่ 4</th>
+                        <th class="chapter-header">บทที่ 5</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- แถวจะถูกเพิ่มที่นี่ -->
+                </tbody>
+                <tfoot>
+                    <tr class="summary-row">
+                        <td>รวม</td>
+                        <td id="sumPre">0.00</td>
+                        <td id="sumChapter1">0.00</td>
+                        <td id="sumChapter2">0.00</td>
+                        <td id="sumChapter3">0.00</td>
+                        <td id="sumChapter4">0.00</td>
+                        <td id="sumChapter5">0.00</td>
+                        <td id="sumMidTotal">0.00</td>
+                        <td id="sumPost">0.00</td>
+                    </tr>
+                    <tr class="summary-row">
+                        <td>ค่าเฉลี่ย</td>
+                        <td id="avgPre">0.00</td>
+                        <td id="avgChapter1">0.00</td>
+                        <td id="avgChapter2">0.00</td>
+                        <td id="avgChapter3">0.00</td>
+                        <td id="avgChapter4">0.00</td>
+                        <td id="avgChapter5">0.00</td>
+                        <td id="avgMidTotal">0.00</td>
+                        <td id="avgPost">0.00</td>
+                    </tr>
+                    <tr style="background: #d4edda; font-weight: 600;">
+                        <td>คะแนนเต็ม</td>
+                        <td><input type="number" id="maxPre" value="100" min="1" style="width: 80px; text-align: center; font-weight: 600;" onchange="updateMaxScores()"></td>
+                        <td><input type="number" id="maxChapter1" value="100" min="1" style="width: 80px; text-align: center; font-weight: 600;" onchange="updateMaxScores()"></td>
+                        <td><input type="number" id="maxChapter2" value="100" min="1" style="width: 80px; text-align: center; font-weight: 600;" onchange="updateMaxScores()"></td>
+                        <td><input type="number" id="maxChapter3" value="100" min="1" style="width: 80px; text-align: center; font-weight: 600;" onchange="updateMaxScores()"></td>
+                        <td><input type="number" id="maxChapter4" value="100" min="1" style="width: 80px; text-align: center; font-weight: 600;" onchange="updateMaxScores()"></td>
+                        <td><input type="number" id="maxChapter5" value="100" min="1" style="width: 80px; text-align: center; font-weight: 600;" onchange="updateMaxScores()"></td>
+                        <td>-</td>
+                        <td><input type="number" id="maxPost" value="100" min="1" style="width: 80px; text-align: center; font-weight: 600;" onchange="updateMaxScores()"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <!-- ปุ่มควบคุม -->
+        <div class="button-group">
+            <button class="btn-add-row" onclick="addRow()">➕ เพิ่มแถว</button>
+            <button class="btn-analyze" onclick="analyzeData()">📈 วิเคราะห์ข้อมูล</button>
+            <button class="btn-export" onclick="exportToExcel()">📄 ส่งออก Excel</button>
+            <button class="btn-reset" onclick="resetData()">🔄 Reset ข้อมูล</button>
+        </div>
+
+        <!-- ผลการวิเคราะห์ -->
+        <div class="results" id="results">
+            <h2 style="text-align: center; margin-bottom: 20px; color: #333;">📊 ผลการวิเคราะห์</h2>
+            
+            <div class="result-section">
+                <h3>🎯 ประสิทธิภาพการเรียนรู้ (E1/E2)</h3>
+                <div class="result-value">
+                    E1/E2 = <span id="e1Value">0.00</span> / <span id="e2Value">0.00</span>
+                </div>
+                <p style="margin-top: 10px;">
+                    <strong>เกณฑ์ผ่าน:</strong> 80/80<br>
+                    <strong>ผลการประเมิน:</strong> <span id="e1e2Result" class="result-value">-</span>
+                </p>
+                <p id="e1e2Interpretation" style="margin-top: 10px; color: #666;"></p>
+            </div>
+
+            <div class="result-section">
+                <h3>📊 การทดสอบค่า T (Paired t-test)</h3>
+                <div class="stat-grid">
+                    <div class="stat-item">
+                        <div class="stat-label">ค่าเฉลี่ยก่อนเรียน</div>
+                        <div class="stat-value" id="meanPre">0.00</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">ค่าเฉลี่ยหลังเรียน</div>
+                        <div class="stat-value" id="meanPost">0.00</div>
+                    </div>
+                    <div class="stat-item" style="background: #fff3cd;">
+                        <div class="stat-label">ความแตกต่างของค่าเฉลี่ย</div>
+                        <div class="stat-value" id="meanDiff">0.00</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">ค่า t</div>
+                        <div class="stat-value" id="tValue">0.00</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">องศาอิสระ (df)</div>
+                        <div class="stat-value" id="dfValue">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">ค่า p-value</div>
+                        <div class="stat-value" id="pValue">0.000</div>
+                    </div>
+                </div>
+                <p style="margin-top: 15px;">
+                    <strong>ผลการทดสอบ:</strong> <span id="tTestResult" class="result-value">-</span>
+                </p>
+                <p id="tTestInterpretation" style="margin-top: 10px; color: #666;"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chapterCount = 5;
+        let rowCount = 0;
+
+        // เริ่มต้นด้วย 10 แถว
+        function init() {
+            for (let i = 0; i < 10; i++) {
+                addRow();
+            }
+        }
+
+        // เพิ่มแถว
+        function addRow() {
+            rowCount++;
+            const tbody = document.getElementById('tableBody');
+            const row = tbody.insertRow();
+            
+            // ลำดับที่
+            row.insertCell(0).innerHTML = rowCount;
+            
+            // คะแนนก่อนเรียน
+            row.insertCell(1).innerHTML = '<input type="number" min="0" max="100" step="0.01" onchange="calculateRow(this)" class="pre-score">';
+            
+            // คะแนนแต่ละบท
+            for (let i = 0; i < chapterCount; i++) {
+                row.insertCell(2 + i).innerHTML = '<input type="number" min="0" max="100" step="0.01" onchange="calculateRow(this)" class="chapter-score">';
+            }
+            
+            // รวมคะแนนระหว่างเรียน
+            row.insertCell(2 + chapterCount).innerHTML = '<input type="number" readonly class="mid-total">';
+            
+            // คะแนนหลังเรียน
+            row.insertCell(3 + chapterCount).innerHTML = '<input type="number" min="0" max="100" step="0.01" onchange="calculateSummary()" class="post-score">';
+        }
+
+        // คำนวณรวมคะแนนระหว่างเรียนในแต่ละแถว
+        function calculateRow(element) {
+            const row = element.closest('tr');
+            const chapterInputs = row.querySelectorAll('.chapter-score');
+            let sum = 0;
+            
+            chapterInputs.forEach(input => {
+                const value = parseFloat(input.value) || 0;
+                sum += value;
+            });
+            
+            row.querySelector('.mid-total').value = sum.toFixed(2);
+            calculateSummary();
+        }
+
+        // คำนวณสรุปรวมและค่าเฉลี่ย
+        function calculateSummary() {
+            const tbody = document.getElementById('tableBody');
+            const rows = tbody.getElementsByTagName('tr');
+            
+            // รีเซ็ตค่า
+            let sums = {
+                pre: 0,
+                chapters: new Array(chapterCount).fill(0),
+                midTotal: 0,
+                post: 0
+            };
+            let counts = {
+                pre: 0,
+                chapters: new Array(chapterCount).fill(0),
+                midTotal: 0,
+                post: 0
+            };
+            
+            // คำนวณผลรวม
+            for (let row of rows) {
+                // คะแนนก่อนเรียน
+                const preScore = parseFloat(row.querySelector('.pre-score').value) || 0;
+                if (preScore > 0) {
+                    sums.pre += preScore;
+                    counts.pre++;
+                }
+                
+                // คะแนนแต่ละบท
+                const chapterInputs = row.querySelectorAll('.chapter-score');
+                chapterInputs.forEach((input, idx) => {
+                    const value = parseFloat(input.value) || 0;
+                    if (value > 0) {
+                        sums.chapters[idx] += value;
+                        counts.chapters[idx]++;
+                    }
+                });
+                
+                const midTotal = parseFloat(row.querySelector('.mid-total').value) || 0;
+                if (midTotal > 0) {
+                    sums.midTotal += midTotal;
+                    counts.midTotal++;
+                }
+                
+                const postScore = parseFloat(row.querySelector('.post-score').value) || 0;
+                if (postScore > 0) {
+                    sums.post += postScore;
+                    counts.post++;
+                }
+            }
+            
+            // แสดงผลรวมและค่าเฉลี่ยของคะแนนก่อนเรียน
+            document.getElementById('sumPre').textContent = sums.pre.toFixed(2);
+            const avgPre = counts.pre > 0 ? sums.pre / counts.pre : 0;
+            document.getElementById('avgPre').textContent = avgPre.toFixed(2);
+            
+            // แสดงผลรวมและค่าเฉลี่ยของแต่ละบท
+            for (let i = 0; i < chapterCount; i++) {
+                document.getElementById(`sumChapter${i+1}`).textContent = sums.chapters[i].toFixed(2);
+                const avg = counts.chapters[i] > 0 ? sums.chapters[i] / counts.chapters[i] : 0;
+                document.getElementById(`avgChapter${i+1}`).textContent = avg.toFixed(2);
+            }
+            
+            document.getElementById('sumMidTotal').textContent = sums.midTotal.toFixed(2);
+            document.getElementById('sumPost').textContent = sums.post.toFixed(2);
+            
+            const avgMid = counts.midTotal > 0 ? sums.midTotal / counts.midTotal : 0;
+            const avgPost = counts.post > 0 ? sums.post / counts.post : 0;
+            
+            document.getElementById('avgMidTotal').textContent = avgMid.toFixed(2);
+            document.getElementById('avgPost').textContent = avgPost.toFixed(2);
+        }
+
+        // เพิ่มบท
+        function addChapter() {
+            chapterCount++;
+            
+            // อัพเดทหัวตาราง
+            const chapterRow = document.getElementById('chapterRow');
+            const newHeader = document.createElement('th');
+            newHeader.className = 'chapter-header';
+            newHeader.textContent = `บทที่ ${chapterCount}`;
+            chapterRow.appendChild(newHeader);
+            
+            // อัพเดท colspan
+            document.getElementById('chapterHeaderGroup').setAttribute('colspan', chapterCount);
+            
+            // เพิ่มคอลัมน์ในแต่ละแถวของ tbody
+            const tbody = document.getElementById('tableBody');
+            const rows = tbody.getElementsByTagName('tr');
+            for (let row of rows) {
+                // หาตำแหน่งของคอลัมน์รวมระหว่างเรียน (ก่อนคอลัมน์สุดท้าย 1 คอลัมน์)
+                const totalCells = row.cells.length;
+                const insertBeforeIndex = totalCells - 2; // ก่อนคอลัมน์รวมและคอลัมน์หลังเรียน
+                
+                const newCell = row.insertCell(insertBeforeIndex);
+                newCell.innerHTML = '<input type="number" min="0" max="100" step="0.01" onchange="calculateRow(this)" class="chapter-score">';
+            }
+            
+            // เพิ่มในส่วนสรุป tfoot
+            const tfoot = document.querySelector('tfoot');
+            
+            // แถวที่ 1: รวม
+            const sumRow = tfoot.rows[0];
+            const sumCellIndex = sumRow.cells.length - 2; // ก่อนคอลัมน์รวมและหลังเรียน
+            const sumCell = sumRow.insertCell(sumCellIndex);
+            sumCell.id = `sumChapter${chapterCount}`;
+            sumCell.textContent = '0.00';
+            
+            // แถวที่ 2: ค่าเฉลี่ย
+            const avgRow = tfoot.rows[1];
+            const avgCellIndex = avgRow.cells.length - 2;
+            const avgCell = avgRow.insertCell(avgCellIndex);
+            avgCell.id = `avgChapter${chapterCount}`;
+            avgCell.textContent = '0.00';
+            
+            // แถวที่ 3: คะแนนเต็ม
+            const maxRow = tfoot.rows[2];
+            const maxCellIndex = maxRow.cells.length - 2;
+            const maxCell = maxRow.insertCell(maxCellIndex);
+            maxCell.innerHTML = `<input type="number" id="maxChapter${chapterCount}" value="100" min="1" style="width: 80px; text-align: center; font-weight: 600;" onchange="updateMaxScores()">`;
+        }
+
+        // อัพเดทค่าคะแนนเต็ม
+        function updateMaxScores() {
+            // ฟังก์ชันนี้จะถูกเรียกเมื่อมีการเปลี่ยนแปลงคะแนนเต็ม
+            // ไว้สำหรับการคำนวณ E1/E2 ใหม่ถ้าต้องการ
+        }
+
+        // เพิ่ม event listener สำหรับการกด Arrow Down
+        function setupKeyNavigation() {
+            const tbody = document.getElementById('tableBody');
+            tbody.addEventListener('keydown', function(e) {
+                if (e.key === 'ArrowDown') {
+                    const input = e.target;
+                    if (input.tagName === 'INPUT' && input.type === 'number') {
+                        const cell = input.parentElement;
+                        const row = cell.parentElement;
+                        const cellIndex = cell.cellIndex;
+                        const nextRow = row.nextElementSibling;
+                        
+                        if (nextRow) {
+                            const nextCell = nextRow.cells[cellIndex];
+                            if (nextCell) {
+                                const nextInput = nextCell.querySelector('input');
+                                if (nextInput) {
+                                    e.preventDefault();
+                                    nextInput.focus();
+                                    nextInput.select();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // วิเคราะห์ข้อมูล
+        function analyzeData() {
+            const tbody = document.getElementById('tableBody');
+            const rows = tbody.getElementsByTagName('tr');
+            
+            let preScores = [];
+            let postScores = [];
+            let chapterScoresArray = []; // เก็บคะแนนแต่ละบทของแต่ละคน
+            
+            // เก็บข้อมูล
+            for (let row of rows) {
+                const pre = parseFloat(row.querySelector('.pre-score').value) || 0;
+                const post = parseFloat(row.querySelector('.post-score').value) || 0;
+                const chapterInputs = row.querySelectorAll('.chapter-score');
+                
+                let personChapterScores = [];
+                chapterInputs.forEach(input => {
+                    personChapterScores.push(parseFloat(input.value) || 0);
+                });
+                
+                // ตรวจสอบว่ามีข้อมูลอย่างน้อย 1 ค่า
+                const hasData = pre > 0 || post > 0 || personChapterScores.some(s => s > 0);
+                
+                if (hasData) {
+                    preScores.push(pre);
+                    postScores.push(post);
+                    chapterScoresArray.push(personChapterScores);
+                }
+            }
+            
+            if (preScores.length === 0) {
+                alert('กรุณากรอกข้อมูลก่อนวิเคราะห์');
+                return;
+            }
+            
+            // ดึงค่าคะแนนเต็มจากช่องกรอก
+            let maxChapterScores = [];
+            for (let i = 1; i <= chapterCount; i++) {
+                const maxScore = parseFloat(document.getElementById(`maxChapter${i}`).value) || 100;
+                maxChapterScores.push(maxScore);
+            }
+            const maxPostScore = parseFloat(document.getElementById('maxPost').value) || 100;
+            
+            // คำนวณ E1/E2 ตามสูตรที่ถูกต้อง
+            // E1 = (ΣX / NA) × 100
+            // โดย ΣX = ผลรวมคะแนนแบบทดสอบระหว่างเรียนทั้งหมด (รวมทุกบททุกคน)
+            //      N = จำนวนผู้เรียน
+            //      A = คะแนนเต็มของแบบทดสอบระหว่างเรียนทั้งหมด (ผลรวมคะแนนเต็มทุกบท)
+            
+            let totalChapterScores = 0; // ΣX
+            chapterScoresArray.forEach(personScores => {
+                personScores.forEach(score => {
+                    totalChapterScores += score;
+                });
+            });
+            
+            const n = chapterScoresArray.length; // N
+            const totalMaxChapterScore = maxChapterScores.reduce((a, b) => a + b, 0); // A
+            
+            const e1 = (totalChapterScores / (n * totalMaxChapterScore)) * 100;
+            
+            // E2 = (ΣY / NB) × 100
+            // โดย ΣY = ผลรวมคะแนนแบบทดสอบหลังเรียนทั้งหมด
+            //      N = จำนวนผู้เรียน
+            //      B = คะแนนเต็มของแบบทดสอบหลังเรียน
+            
+            const sumPost = postScores.reduce((a, b) => a + b, 0); // ΣY
+            
+            const e2 = (sumPost / (n * maxPostScore)) * 100;
+            
+            document.getElementById('e1Value').textContent = e1.toFixed(2);
+            document.getElementById('e2Value').textContent = e2.toFixed(2);
+            
+            // ประเมินผล E1/E2
+            const e1Pass = e1 >= 80;
+            const e2Pass = e2 >= 80;
+            const e1e2Pass = e1Pass && e2Pass;
+            
+            const resultElement = document.getElementById('e1e2Result');
+            if (e1e2Pass) {
+                resultElement.textContent = 'ผ่านเกณฑ์ ✓';
+                resultElement.className = 'result-value pass';
+            } else {
+                resultElement.textContent = 'ไม่ผ่านเกณฑ์ ✗';
+                resultElement.className = 'result-value fail';
+            }
+            
+            let interpretation = '';
+            if (e1Pass && e2Pass) {
+                interpretation = 'ประสิทธิภาพการเรียนรู้อยู่ในเกณฑ์ดีเยี่ยม ผู้เรียนมีความก้าวหน้าทั้งระหว่างเรียนและหลังเรียน';
+            } else if (e1Pass && !e2Pass) {
+                interpretation = 'ผู้เรียนมีความก้าวหน้าระหว่างเรียนดี แต่ผลสัมฤทธิ์หลังเรียนยังไม่ผ่านเกณฑ์';
+            } else if (!e1Pass && e2Pass) {
+                interpretation = 'ผลสัมฤทธิ์หลังเรียนดี แต่กระบวนการเรียนรู้ระหว่างเรียนยังต้องพัฒนา';
+            } else {
+                interpretation = 'ประสิทธิภาพการเรียนรู้ยังต้องปรับปรุง ทั้งกระบวนการและผลลัพธ์';
+            }
+            document.getElementById('e1e2Interpretation').textContent = interpretation;
+            
+            // คำนวณ T-test
+            const meanPre = preScores.reduce((a, b) => a + b, 0) / preScores.length;
+            const meanPost = postScores.reduce((a, b) => a + b, 0) / postScores.length;
+            const meanDifference = meanPost - meanPre;
+            
+            document.getElementById('meanPre').textContent = meanPre.toFixed(2);
+            document.getElementById('meanPost').textContent = meanPost.toFixed(2);
+            document.getElementById('meanDiff').textContent = meanDifference.toFixed(2);
+            
+            // คำนวณค่า t
+            const differences = preScores.map((pre, i) => postScores[i] - pre);
+            const meanDiff = differences.reduce((a, b) => a + b, 0) / differences.length;
+            const sdDiff = Math.sqrt(
+                differences.reduce((sum, diff) => sum + Math.pow(diff - meanDiff, 2), 0) / (differences.length - 1)
+            );
+            const seDiff = sdDiff / Math.sqrt(differences.length);
+            const tValue = meanDiff / seDiff;
+            const df = differences.length - 1;
+            
+            document.getElementById('tValue').textContent = tValue.toFixed(4);
+            document.getElementById('dfValue').textContent = df;
+            
+            // ประมาณ p-value (แบบง่าย)
+            const pValue = tValue > 3 ? '< 0.001' : tValue > 2.5 ? '< 0.01' : tValue > 2 ? '< 0.05' : '> 0.05';
+            document.getElementById('pValue').textContent = pValue;
+            
+            // ประเมินผล T-test
+            const tTestElement = document.getElementById('tTestResult');
+            if (tValue > 2 && meanPost > meanPre) {
+                tTestElement.textContent = 'มีความแตกต่างอย่างมีนัยสำคัญ ✓';
+                tTestElement.className = 'result-value pass';
+                document.getElementById('tTestInterpretation').textContent = 
+                    `คะแนนหลังเรียนสูงกว่าก่อนเรียน ${meanDifference.toFixed(2)} คะแนน อย่างมีนัยสำคัญทางสถิติ (p < 0.05) แสดงว่าการจัดการเรียนการสอนมีประสิทธิผล`;
+            } else if (meanPost > meanPre) {
+                tTestElement.textContent = 'มีความแตกต่าง แต่ไม่มีนัยสำคัญทางสถิติ';
+                tTestElement.className = 'result-value';
+                document.getElementById('tTestInterpretation').textContent = 
+                    `คะแนนหลังเรียนสูงกว่าก่อนเรียน ${meanDifference.toFixed(2)} คะแนน แต่ความแตกต่างไม่มีนัยสำคัญทางสถิติ (p > 0.05)`;
+            } else {
+                tTestElement.textContent = 'ไม่มีความแตกต่าง หรือลดลง ✗';
+                tTestElement.className = 'result-value fail';
+                document.getElementById('tTestInterpretation').textContent = 
+                    `คะแนนหลังเรียน${meanDifference >= 0 ? 'สูงกว่า' : 'ต่ำกว่า'}ก่อนเรียน ${Math.abs(meanDifference).toFixed(2)} คะแนน ควรทบทวนวิธีการสอน`;
+            }
+            
+            // แสดงผลลัพธ์
+            document.getElementById('results').classList.add('show');
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // ส่งออก Excel
+        function exportToExcel() {
+            const courseName = document.getElementById('courseName').value || 'ไม่ระบุ';
+            const academicYear = document.getElementById('academicYear').value || 'ไม่ระบุ';
+            const semester = document.getElementById('semester').value || 'ไม่ระบุ';
+            const instructor = document.getElementById('instructor').value || 'ไม่ระบุ';
+            
+            // สร้าง workbook
+            const wb = XLSX.utils.book_new();
+            
+            // ข้อมูลพื้นฐาน
+            const infoData = [
+                ['ข้อมูลรายวิชา'],
+                ['ชื่อรายวิชา', courseName],
+                ['ปีการศึกษา', academicYear],
+                ['ภาคการศึกษา', semester],
+                ['อาจารย์ผู้สอน', instructor],
+                []
+            ];
+            
+            // ดึงข้อมูลจากตาราง
+            const table = document.getElementById('dataTable');
+            const tableData = [];
+            
+            // หัวตาราง
+            const headers = ['ลำดับที่', 'คะแนนก่อนเรียน'];
+            for (let i = 1; i <= chapterCount; i++) {
+                headers.push(`บทที่ ${i}`);
+            }
+            headers.push('รวมระหว่างเรียน', 'คะแนนหลังเรียน');
+            tableData.push(headers);
+            
+            // ข้อมูลแต่ละแถว
+            const tbody = document.getElementById('tableBody');
+            const rows = tbody.getElementsByTagName('tr');
+            for (let row of rows) {
+                const rowData = [];
+                const cells = row.getElementsByTagName('td');
+                
+                rowData.push(cells[0].textContent); // ลำดับ
+                rowData.push(parseFloat(row.querySelector('.pre-score').value) || 0);
+                
+                const chapterScores = row.querySelectorAll('.chapter-score');
+                chapterScores.forEach(input => {
+                    rowData.push(parseFloat(input.value) || 0);
+                });
+                
+                rowData.push(parseFloat(row.querySelector('.mid-total').value) || 0);
+                rowData.push(parseFloat(row.querySelector('.post-score').value) || 0);
+                
+                tableData.push(rowData);
+            }
+            
+            // สรุป
+            const sumRow = ['รวม', ''];
+            const avgRow = ['ค่าเฉลี่ย', ''];
+            
+            for (let i = 1; i <= chapterCount; i++) {
+                sumRow.push(parseFloat(document.getElementById(`sumChapter${i}`).textContent));
+                avgRow.push(parseFloat(document.getElementById(`avgChapter${i}`).textContent));
+            }
+            sumRow.push(parseFloat(document.getElementById('sumMidTotal').textContent));
+            sumRow.push(parseFloat(document.getElementById('sumPost').textContent));
+            avgRow.push(parseFloat(document.getElementById('avgMidTotal').textContent));
+            avgRow.push(parseFloat(document.getElementById('avgPost').textContent));
+            
+            tableData.push(sumRow);
+            tableData.push(avgRow);
+            
+            // ผลการวิเคราะห์
+            const analysisData = [
+                [],
+                ['ผลการวิเคราะห์'],
+                ['ประสิทธิภาพการเรียนรู้ (E1/E2)'],
+                ['E1', document.getElementById('e1Value').textContent],
+                ['E2', document.getElementById('e2Value').textContent],
+                ['ผลการประเมิน', document.getElementById('e1e2Result').textContent],
+                ['คำอธิบาย', document.getElementById('e1e2Interpretation').textContent],
+                [],
+                ['การทดสอบค่า T (Paired t-test)'],
+                ['ค่าเฉลี่ยก่อนเรียน', document.getElementById('meanPre').textContent],
+                ['ค่าเฉลี่ยหลังเรียน', document.getElementById('meanPost').textContent],
+                ['ความแตกต่างของค่าเฉลี่ย', document.getElementById('meanDiff').textContent],
+                ['ค่า t', document.getElementById('tValue').textContent],
+                ['องศาอิสระ (df)', document.getElementById('dfValue').textContent],
+                ['ค่า p-value', document.getElementById('pValue').textContent],
+                ['ผลการทดสอบ', document.getElementById('tTestResult').textContent],
+                ['คำอธิบาย', document.getElementById('tTestInterpretation').textContent]
+            ];
+            
+            // รวมข้อมูลทั้งหมด
+            const allData = [...infoData, ...tableData, ...analysisData];
+            
+            // สร้าง worksheet
+            const ws = XLSX.utils.aoa_to_sheet(allData);
+            
+            // เพิ่ม worksheet เข้า workbook
+            XLSX.utils.book_append_sheet(wb, ws, 'รายงานผล');
+            
+            // ส่งออกไฟล์
+            const fileName = `รายงานการวิเคราะห์_${courseName}_${academicYear}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+        }
+
+        // Reset ข้อมูล
+        function resetData() {
+            if (confirm('คุณต้องการล้างข้อมูลทั้งหมดใช่หรือไม่?')) {
+                // รีโหลดหน้าเว็บเพื่อรีเซ็ตข้อมูลทั้งหมด
+                location.reload();
+            }
+        }
+
+        // เริ่มต้นโปรแกรม
+        init();
+        setupKeyNavigation();
+    </script>
+</body>
+</html>
